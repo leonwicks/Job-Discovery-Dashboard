@@ -26,6 +26,8 @@ Deploy `apps/web`, `apps/api`, and the worker as three processes, each with the 
 
 Add companies in `infrastructure/seed-companies.yaml`, then rerun the seed command. Existing Greenhouse/Lever companies require no scraper changes. Add another source by implementing the `JobSourceAdapter` protocol and registering it in `ADAPTERS`.
 
+For a no-cost hosted setup that works from a phone, follow [the free deployment guide](docs/free-deployment.md). It uses Render, Neon and GitHub Actions; the first visit after the API has been idle can take about a minute on Render's free tier.
+
 Tests: `cd apps/api; pytest`. Frontend: `cd apps/web; npm run lint && npm run build`.
 
 See [architecture](docs/architecture.md), [data model](docs/data-model.md), [job sources](docs/job-sources.md), and [AI enrichment](docs/ai-enrichment.md).

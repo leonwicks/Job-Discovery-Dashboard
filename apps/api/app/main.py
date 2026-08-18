@@ -10,7 +10,7 @@ from .ingestion import ingest_sources
 from .models import Company, Job, JobStatus, RoleFamily, Seniority, WorkplaceType
 from .schemas import CompanyOut, JobCard, JobDetail, JobsPage
 app=FastAPI(title="Job Discovery API",version="1.0.0")
-app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:3000"],allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
+app.add_middleware(CORSMiddleware,allow_origins=settings().allowed_origins,allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
 def card(job:Job)->JobCard: return JobCard(id=job.id,title=job.title,location_raw=job.location_raw,city=job.city,workplace_type=job.workplace_type,role_family=job.role_family,seniority=job.seniority,job_summary=job.job_summary,date_posted=job.date_posted,date_discovered=job.date_discovered,company=CompanyOut.model_validate(job.company))
 @app.get("/health")
 def health(): return {"status":"ok"}
