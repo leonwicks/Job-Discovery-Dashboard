@@ -1,0 +1,22 @@
+companies:
+  - name: OpenAI
+    website: https://openai.com
+    industry: Artificial Intelligence
+    summary: AI research and deployment company.
+    sources:
+      - type: ashby
+        identifier: openai
+  - name: Hugging Face
+    website: https://huggingface.co
+    industry: Artificial Intelligence
+    summary: Open-source platform for machine learning builders.
+    sources:
+      - type: workable
+        identifier: huggingface
+  - name: ElevenLabs
+    website: https://elevenlabs.io
+    industry: Artificial Intelligence
+    summary: Voice AI research and product company.
+    sources:
+      - type: ashby
+        identifier: elevenlabs

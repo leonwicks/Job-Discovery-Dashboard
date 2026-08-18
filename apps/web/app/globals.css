@@ -1,0 +1,5 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base { * { @apply border-slate-200; } body { @apply bg-[#f8fafc] text-slate-950 antialiased; } }
+@layer components { .chip { @apply inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600; } .section-title { @apply text-sm font-semibold uppercase tracking-wider text-slate-500; } }

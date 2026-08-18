@@ -1,0 +1,3 @@
+import Link from "next/link"; import {BriefcaseBusiness,Building2,Settings} from "lucide-react";
+const items=[["/jobs","Jobs",BriefcaseBusiness],["/companies","Companies",Building2],["/settings","Settings",Settings]] as const;
+export function Nav(){return <nav className="fixed inset-x-0 bottom-0 z-20 border-t bg-white/95 backdrop-blur sm:top-0 sm:bottom-auto"><div className="mx-auto flex h-16 max-w-5xl justify-around sm:justify-start sm:gap-8">{items.map(([href,label,Icon])=><Link key={href} href={href} className="flex min-w-20 flex-col items-center justify-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-950 sm:flex-row"><Icon size={19}/>{label}</Link>)}</div></nav>}
