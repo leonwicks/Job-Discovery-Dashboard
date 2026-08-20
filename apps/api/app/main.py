@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 from .config import settings
 from .database import SessionLocal, get_db
 from .ingestion import ingest_sources
+from .enrichment import enrich_companies_pending, enrich_pending
 from .models import Company, Job, JobStatus, RoleFamily, Seniority, WorkplaceType
 from .schemas import CompanyOut, JobCard, JobDetail, JobsPage
 app=FastAPI(title="Job Discovery API",version="1.0.0")
@@ -32,7 +33,7 @@ def jobs(page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),search:Optio
 def job(job_id:int,db:Session=Depends(get_db)):
     value=db.scalar(select(Job).options(joinedload(Job.company)).where(Job.id==job_id))
     if not value: raise HTTPException(404,"Job not found")
-    return JobDetail(**card(value).model_dump(),application_url=value.application_url,source_url=value.source_url,salary_raw=value.salary_raw,salary_min=float(value.salary_min) if value.salary_min else None,salary_max=float(value.salary_max) if value.salary_max else None,salary_currency=value.salary_currency,salary_period=value.salary_period,responsibilities=value.responsibilities or [],essential_requirements=value.essential_requirements or [],preferred_requirements=value.preferred_requirements or [],skills=value.skills or [])
+    return JobDetail(**card(value).model_dump(),application_url=value.application_url,source_url=value.source_url,salary_raw=value.salary_raw,salary_min=float(value.salary_min) if value.salary_min else None,salary_max=float(value.salary_max) if value.salary_max else None,salary_currency=value.salary_currency,salary_period=value.salary_period,role_overview=value.role_overview or [],responsibilities=value.responsibilities or [],essential_requirements=value.essential_requirements or [],preferred_requirements=value.preferred_requirements or [],skills=value.skills or [])
 @app.get("/api/v1/companies",response_model=list[CompanyOut])
 def companies(db:Session=Depends(get_db)): return [CompanyOut.model_validate(c) for c in db.scalars(select(Company).order_by(Company.name)).all()]
 @app.get("/api/v1/companies/{company_id}",response_model=CompanyOut)
@@ -47,9 +48,22 @@ def filters(db:Session=Depends(get_db)):
 def status(db:Session=Depends(get_db)): return {"configured_companies":db.scalar(select(func.count()).select_from(Company)) or 0,"active_jobs":db.scalar(select(func.count()).select_from(Job).where(Job.status==JobStatus.active)) or 0}
 async def run_refresh():
     db=SessionLocal()
-    try: await ingest_sources(db)
+    try:
+        await ingest_sources(db)
+        await enrich_pending(db)
+        await enrich_companies_pending(db)
+    finally: db.close()
+async def run_reenrichment():
+    db=SessionLocal()
+    try:
+        await enrich_pending(db, force=True)
+        await enrich_companies_pending(db, force=True)
     finally: db.close()
 @app.post("/api/v1/system/refresh",status_code=202)
 async def refresh(background_tasks:BackgroundTasks,x_admin_key:str=Header(default="")):
     if x_admin_key!=settings().admin_api_key: raise HTTPException(401,"Unauthorised")
     background_tasks.add_task(run_refresh); return {"message":"Refresh started"}
+@app.post("/api/v1/system/re-enrich",status_code=202)
+async def re_enrich(background_tasks:BackgroundTasks,x_admin_key:str=Header(default="")):
+    if x_admin_key!=settings().admin_api_key: raise HTTPException(401,"Unauthorised")
+    background_tasks.add_task(run_reenrichment); return {"message":"Re-enrichment started"}

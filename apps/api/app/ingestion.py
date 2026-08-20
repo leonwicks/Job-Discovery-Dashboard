@@ -60,10 +60,10 @@ def upsert_job(db:Session, source:CompanySource, item:SourceJob)->Optional[Job]:
     digest=content_hash(source.company.name,item); existing=db.scalar(select(Job).where(Job.source_type==source.source_type,Job.source_job_id==item.source_job_id)); now=datetime.now(timezone.utc); cleaned=clean_html(item.description_html)
     if existing:
         changed=existing.content_hash!=digest; existing.last_seen_at=now; existing.source_url=item.source_url; existing.application_url=item.application_url
-        if changed: existing.title=item.title; existing.title_normalised=normalise_title(item.title); existing.location_raw=item.location; existing.raw_description=item.description_html; existing.clean_description=cleaned; existing.content_hash=digest; existing.ai_enrichment_status=EnrichmentStatus.pending
+        if changed: existing.title=item.title; existing.title_normalised=normalise_title(item.title); existing.location_raw=item.location; existing.raw_description=item.description_html; existing.clean_description=cleaned; existing.content_hash=digest; existing.ai_enrichment_status=EnrichmentStatus.pending; source.company.summary_enrichment_status=EnrichmentStatus.pending
         return existing
     job=Job(company_id=source.company_id,source_type=source.source_type,source_job_id=item.source_job_id,source_url=item.source_url,application_url=item.application_url,title=item.title,title_normalised=normalise_title(item.title),location_raw=item.location,location_normalised=item.location,raw_description=item.description_html,clean_description=cleaned,date_posted=item.posted_at,status=JobStatus.active,content_hash=digest)
-    db.add(job); return job
+    source.company.summary_enrichment_status=EnrichmentStatus.pending; db.add(job); return job
 async def ingest_sources(db:Session)->int:
     sources=db.scalars(select(CompanySource).where(CompanySource.enabled==True)).all(); count=0
     for source in sources:

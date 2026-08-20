@@ -1,5 +1,18 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@layer base { * { @apply border-slate-200; } body { @apply bg-[#f8fafc] text-slate-950 antialiased; } }
-@layer components { .chip { @apply inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600; } .section-title { @apply text-sm font-semibold uppercase tracking-wider text-slate-500; } }
+
+@layer base {
+  * { @apply border-[#d4c9bd]; }
+  body { @apply bg-[#E9E3DE] text-[#292727] antialiased; }
+  ::selection { @apply bg-[#AF9AC9]/50; }
+}
+
+@layer components {
+  .app-main { @apply mx-auto min-h-screen max-w-6xl px-4 pb-28 pt-8 sm:px-7 lg:ml-64 lg:max-w-none lg:px-10 lg:pb-12 lg:pt-12; }
+  .surface { @apply rounded-[1.5rem] border border-[#d4c9bd] bg-[#f7f4f0] shadow-[0_12px_30px_rgba(102,97,97,0.08)]; }
+  .chip { @apply inline-flex items-center rounded-full border border-[#d4c9bd] bg-[#fffdf9] px-2.5 py-1 text-xs font-medium text-[#666161]; }
+  .section-title { @apply text-xs font-bold uppercase tracking-[0.16em] text-[#766e67]; }
+  .pearl-input { @apply h-12 rounded-2xl border border-[#d4c9bd] bg-[#fffdf9] px-4 text-sm text-[#292727] outline-none transition placeholder:text-[#948a82] focus:border-[#AF9AC9] focus:ring-4 focus:ring-[#AF9AC9]/20; }
+  .pearl-button { @apply inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-[#666161] px-4 text-sm font-semibold text-white transition hover:bg-[#4e4a4a] focus:outline-none focus:ring-4 focus:ring-[#AF9AC9]/40; }
+}
