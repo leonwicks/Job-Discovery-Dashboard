@@ -9,14 +9,11 @@ from .database import SessionLocal, get_db
 from .ingestion import ingest_sources
 from .enrichment import enrich_companies_pending, enrich_pending
 from .models import Company, Job, JobStatus, RoleFamily, Seniority, WorkplaceType
-from .schemas import CompanyOut, JobCard, JobDetail, JobsPage
+from .schemas import CompanyCard, CompanyOut, JobCard, JobDetail, JobsPage
 app=FastAPI(title="Job Discovery API",version="1.0.0")
 app.add_middleware(CORSMiddleware,allow_origins=settings().allowed_origins,allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
 def card(job:Job)->JobCard: return JobCard(id=job.id,title=job.title,location_raw=job.location_raw,city=job.city,workplace_type=job.workplace_type,role_family=job.role_family,seniority=job.seniority,job_summary=job.job_summary,date_posted=job.date_posted,date_discovered=job.date_discovered,company=CompanyOut.model_validate(job.company))
-@app.get("/health")
-def health(): return {"status":"ok"}
-@app.get("/api/v1/jobs",response_model=JobsPage)
-def jobs(page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),search:Optional[str]=None,company:Optional[int]=None,industry:Optional[str]=None,role_family:Optional[RoleFamily]=None,seniority:Optional[Seniority]=None,workplace_type:Optional[WorkplaceType]=None,location:Optional[str]=None,sort:str="newest",db:Session=Depends(get_db)):
+def filtered_jobs(search:Optional[str]=None,company:Optional[int]=None,industry:Optional[str]=None,role_family:Optional[RoleFamily]=None,seniority:Optional[Seniority]=None,workplace_type:Optional[WorkplaceType]=None,location:Optional[str]=None):
     q=select(Job).join(Job.company).where(Job.status==JobStatus.active)
     if search: q=q.where(or_(Job.title.ilike(f"%{search}%"),Job.job_summary.ilike(f"%{search}%"),Company.name.ilike(f"%{search}%")))
     if company: q=q.where(Job.company_id==company)
@@ -25,6 +22,12 @@ def jobs(page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),search:Optio
     if seniority: q=q.where(Job.seniority==seniority)
     if workplace_type: q=q.where(Job.workplace_type==workplace_type)
     if location and location != "all": q=q.where(or_(Job.location_raw.ilike(f"%{location}%"),Job.city.ilike(f"%{location}%")))
+    return q
+@app.get("/health")
+def health(): return {"status":"ok"}
+@app.get("/api/v1/jobs",response_model=JobsPage)
+def jobs(page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),search:Optional[str]=None,company:Optional[int]=None,industry:Optional[str]=None,role_family:Optional[RoleFamily]=None,seniority:Optional[Seniority]=None,workplace_type:Optional[WorkplaceType]=None,location:Optional[str]=None,sort:str="newest",db:Session=Depends(get_db)):
+    q=filtered_jobs(search,company,industry,role_family,seniority,workplace_type,location)
     total=db.scalar(select(func.count()).select_from(q.subquery())) or 0
     ordering={"oldest":Job.date_discovered.asc(),"company_asc":Company.name.asc(),"company_desc":Company.name.desc()}.get(sort,Job.date_discovered.desc())
     rows=db.scalars(q.options(joinedload(Job.company)).order_by(ordering).offset((page-1)*page_size).limit(page_size)).unique().all()
@@ -34,8 +37,12 @@ def job(job_id:int,db:Session=Depends(get_db)):
     value=db.scalar(select(Job).options(joinedload(Job.company)).where(Job.id==job_id))
     if not value: raise HTTPException(404,"Job not found")
     return JobDetail(**card(value).model_dump(),application_url=value.application_url,source_url=value.source_url,salary_raw=value.salary_raw,salary_min=float(value.salary_min) if value.salary_min else None,salary_max=float(value.salary_max) if value.salary_max else None,salary_currency=value.salary_currency,salary_period=value.salary_period,role_overview=value.role_overview or [],responsibilities=value.responsibilities or [],essential_requirements=value.essential_requirements or [],preferred_requirements=value.preferred_requirements or [],skills=value.skills or [])
-@app.get("/api/v1/companies",response_model=list[CompanyOut])
-def companies(db:Session=Depends(get_db)): return [CompanyOut.model_validate(c) for c in db.scalars(select(Company).order_by(Company.name)).all()]
+@app.get("/api/v1/companies",response_model=list[CompanyCard])
+def companies(search:Optional[str]=None,industry:Optional[str]=None,role_family:Optional[RoleFamily]=None,seniority:Optional[Seniority]=None,workplace_type:Optional[WorkplaceType]=None,location:Optional[str]=None,db:Session=Depends(get_db)):
+    q=filtered_jobs(search=search,industry=industry,role_family=role_family,seniority=seniority,workplace_type=workplace_type,location=location)
+    filtered=q.subquery()
+    rows=db.execute(select(Company,func.count(filtered.c.id).label("active_job_count")).select_from(filtered).join(Company,filtered.c.company_id==Company.id).group_by(Company.id).order_by(Company.name)).all()
+    return [CompanyCard(**CompanyOut.model_validate(company).model_dump(),active_job_count=count) for company,count in rows]
 @app.get("/api/v1/companies/{company_id}",response_model=CompanyOut)
 def company(company_id:int,db:Session=Depends(get_db)):
     c=db.get(Company,company_id)

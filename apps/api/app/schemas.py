@@ -21,6 +21,7 @@ class CompanyEnrichment(BaseModel):
         if not 2 <= len(sentences) <= 3: raise ValueError("Company summary must contain two or three sentences")
         return value
 class CompanyOut(BaseModel): model_config=ConfigDict(from_attributes=True); id:int; name:str; slug:str; primary_industry:Optional[str]=None; secondary_industry:Optional[str]=None; company_summary:Optional[str]=None; logo_url:Optional[str]=None
+class CompanyCard(CompanyOut): active_job_count:int
 class JobCard(BaseModel):
     id:int; title:str; location_raw:Optional[str]; city:Optional[str]; workplace_type:WorkplaceType; role_family:Optional[RoleFamily]; seniority:Seniority; job_summary:Optional[str]; date_posted:Optional[datetime]; date_discovered:datetime; company:CompanyOut
 class JobsPage(BaseModel): items:list[JobCard]; page:int; page_size:int; total:int; total_pages:int
